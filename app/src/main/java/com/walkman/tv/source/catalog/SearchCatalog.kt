@@ -25,7 +25,7 @@ class Catalogs(private val http: CatalogHttp) : MusicSearcher {
     // requires a phone-bound login on top of the resourceinfo endpoint, so search-result
     // playback rarely works. Boards + songlists still include it.
     private val services: Map<SourceID, SongCatalog> = listOf(
-        KuwoSearch(http), KugouSearch(http), NetEaseSearch(http), QQSearch(http),
+        BilibiliSearch(http), KuwoSearch(http), KugouSearch(http), NetEaseSearch(http), QQSearch(http),
     ).associateBy { it.source }
 
     fun serviceFor(source: SourceID): SongCatalog? = services[source]
@@ -44,7 +44,7 @@ class Catalogs(private val http: CatalogHttp) : MusicSearcher {
     }
 
     private fun interleave(groups: Map<SourceID, List<Track>>): List<Track> {
-        val order = listOf(SourceID.KW, SourceID.WY, SourceID.KG, SourceID.TX, SourceID.MG)
+        val order = listOf(SourceID.BI, SourceID.KW, SourceID.WY, SourceID.KG, SourceID.TX, SourceID.MG)
         val iters = order.associateWith { (groups[it] ?: emptyList()).iterator() }
         val out = mutableListOf<Track>()
         var going = true

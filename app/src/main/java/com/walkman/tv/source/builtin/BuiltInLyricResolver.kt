@@ -21,7 +21,14 @@ class BuiltInLyricResolver(private val http: CatalogHttp) {
         SourceID.TX -> qq(track.songmid)
         SourceID.WY -> netease(track.songmid)
         SourceID.KG -> kugou(track.name, track.extras["hash"] ?: track.songmid, (track.duration ?: 0) * 1000)
+        SourceID.BI -> bilibiliLyric(track)
         else -> null
+    }
+
+    private suspend fun bilibiliLyric(track: Track): List<LyricLine>? {
+        val q = track.name.trim(); if (q.isEmpty()) return null
+        val id = runCatching { JSONObject(http.getText("https://music.163.com/api/search/get/web?s=${java.net.URLEncoder.encode(q,"UTF-8")}&type=1&limit=1&offset=0", ua+mapOf("Referer" to "https://music.163.com/"))).optJSONObject("result")?.optJSONArray("songs")?.optJSONObject(0)?.optString("id") }.getOrNull() ?: return null
+        if (id.isNullOrEmpty()) return null; return netease(id)
     }
 
     private suspend fun kuwo(songmid: String): List<LyricLine>? {

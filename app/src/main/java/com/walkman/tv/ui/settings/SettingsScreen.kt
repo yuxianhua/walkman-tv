@@ -218,19 +218,29 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        Section("音频解码") {
-            ToggleRow("Hi-Res 硬件直通（播放无损闪退时请关闭）", settings.audioOffloadEnabled) {
-                scope.launch { appContainer.settingsStore.update { it.copy(audioOffloadEnabled = !it.audioOffloadEnabled) } }
-            }
-            ToggleRow("强制软件解码（播放闪退或没声音时请开启，下一首起生效）", settings.forceSoftwareDecoding) {
-                scope.launch { appContainer.settingsStore.update { it.copy(forceSoftwareDecoding = !it.forceSoftwareDecoding) } }
-            }
-        }
-
         Section("歌词翻译") {
             ToggleRow("显示歌词翻译（外语歌有翻译时在每句下方显示）", settings.showLyricTranslation) {
                 scope.launch { appContainer.settingsStore.update { it.copy(showLyricTranslation = !it.showLyricTranslation) } }
             }
+        }
+
+        Section("全局字体大小") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.walkman.tv.data.store.UiFontScale.entries.forEach { fs ->
+                    TvPill(
+                        onClick = { scope.launch { appContainer.settingsStore.update { it.copy(uiFontScale = fs) } } },
+                        selected = settings.uiFontScale == fs,
+                    ) {
+                        Text(fs.label, fontSize = 13.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "影响全界面文字大小，保存后立即生效。",
+                color = AppColors.TextMuted,
+                fontSize = 11.sp,
+            )
         }
 
         Section("歌词大小") {

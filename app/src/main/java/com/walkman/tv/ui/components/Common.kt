@@ -92,7 +92,7 @@ fun SourceChip(source: SourceID, modifier: Modifier = Modifier) {
             .background(tint.copy(alpha = 0.16f))
             .padding(horizontal = 7.dp, vertical = 2.dp),
     ) {
-        Text(source.displayName, color = tint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(source.displayName, color = tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -110,7 +110,7 @@ fun QualityBadge(qualities: List<Quality>, modifier: Modifier = Modifier) {
             .background(tint.copy(alpha = 0.18f))
             .padding(horizontal = 5.dp, vertical = 1.dp),
     ) {
-        Text(label, color = tint, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -134,6 +134,7 @@ fun SourceID.tint(): Color = when (this) {
     SourceID.TX -> AppColors.SourceTx
     SourceID.WY -> AppColors.SourceWy
     SourceID.MG -> AppColors.SourceMg
+    SourceID.BI -> Color(0xFFFB7299)
     SourceID.LOCAL -> AppColors.SourceLocal
 }
 

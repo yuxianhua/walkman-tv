@@ -232,6 +232,7 @@ private fun SearchInputBox(query: String) {
 // songlists still surface it; only the search path is opted out.
 private val PLATFORMS_LABELS: List<Pair<SourceID?, String>> = listOf(
     null to "全部",
+    SourceID.BI to "哔哩哔哩",
     SourceID.KW to "酷我",
     SourceID.KG to "酷狗",
     SourceID.TX to "QQ音乐",
@@ -336,6 +337,7 @@ private fun sourceTint(source: SourceID): androidx.compose.ui.graphics.Color = w
     SourceID.KG -> AppColors.SourceKg
     SourceID.TX -> AppColors.SourceTx
     SourceID.WY -> AppColors.SourceWy
+    SourceID.BI -> Color(0xFFFB7299)
     else -> AppColors.TextSecondary
 }
 

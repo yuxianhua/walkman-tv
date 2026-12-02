@@ -39,19 +39,19 @@ import com.walkman.tv.ui.components.MediaCard
 import com.walkman.tv.ui.components.TvPill
 import kotlinx.coroutines.launch
 
-private val songlistSources = listOf(SourceID.KW, SourceID.WY, SourceID.KG, SourceID.TX)
+private val songlistSources = listOf(SourceID.BI, SourceID.KW, SourceID.WY, SourceID.KG, SourceID.TX)
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun SonglistScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
-    var source by remember { mutableStateOf(SourceID.KW) }
+    var source by remember { mutableStateOf(SourceID.BI) }
     // Seed with the default source's first order (not null): the sibling effect below re-writes
     // it with an *equal* value on first run, so mutableStateOf's structural equality skips the
     // invalidation — the list effect runs exactly once on entry instead of fetch → cancel →
     // refetch (the cancelled first fetch was the root of the empty-on-first-entry bug).
     var order by remember {
-        mutableStateOf(appContainer.songlists.serviceFor(SourceID.KW)?.orders?.firstOrNull())
+        mutableStateOf(appContainer.songlists.serviceFor(SourceID.BI)?.orders?.firstOrNull())
     }
     var tags by remember { mutableStateOf<List<SonglistTag>>(listOf(SonglistTag.ALL)) }
     var tag by remember { mutableStateOf(SonglistTag.ALL) }
@@ -85,17 +85,17 @@ fun SonglistScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
         Column(modifier = Modifier.fillMaxSize().padding(top = 8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 songlistSources.forEach { s ->
-                    TvPill(onClick = { source = s }, selected = source == s) { Text(s.displayName, fontSize = 12.sp) }
+                    TvPill(onClick = { source = s }, selected = source == s) { Text(s.displayName, fontSize = 16.sp) }
                 }
                 Spacer(Modifier.padding(start = 8.dp))
                 service?.orders?.forEach { o ->
-                    TvPill(onClick = { order = o }, selected = order?.id == o.id) { Text(o.name, fontSize = 12.sp) }
+                    TvPill(onClick = { order = o }, selected = order?.id == o.id) { Text(o.name, fontSize = 16.sp) }
                 }
             }
             Spacer(Modifier.padding(top = 6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(tags) { t ->
-                    TvPill(onClick = { tag = t }, selected = tag.id == t.id && tag.name == t.name) { Text(t.name, fontSize = 12.sp) }
+                    TvPill(onClick = { tag = t }, selected = tag.id == t.id && tag.name == t.name) { Text(t.name, fontSize = 15.sp) }
                 }
             }
             Spacer(Modifier.padding(top = 6.dp))

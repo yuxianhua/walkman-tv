@@ -249,12 +249,11 @@ fun SonglistImportDialog(onDismiss: () -> Unit) {
                         errorText = null
                         scope.launch {
                             runCatching {
-                                SonglistImporter.importPlaylist(
-                                    ref = ref,
-                                    customName = customName.takeIf { it.isNotBlank() },
-                                    songlists = appContainer.songlists,
-                                    library = appContainer.libraryStore,
-                                )
+                                if (ref.source == SourceID.BI) {
+                                    SonglistImporter.importBilibili(ref.id, customName.takeIf { it.isNotBlank() }, appContainer.libraryStore, com.walkman.tv.source.catalog.BilibiliApi(com.walkman.tv.source.catalog.CatalogHttp(okhttp3.OkHttpClient())))
+                                } else {
+                                    SonglistImporter.importPlaylist(ref = ref, customName = customName.takeIf { it.isNotBlank() }, songlists = appContainer.songlists, library = appContainer.libraryStore)
+                                }
                             }.onSuccess { result ->
                                 doneCount = result.count
                                 importing = false

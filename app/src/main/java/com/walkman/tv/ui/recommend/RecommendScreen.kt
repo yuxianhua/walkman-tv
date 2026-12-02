@@ -712,6 +712,7 @@ private fun com.walkman.tv.data.model.SourceID.tintColor(): Color = when (this) 
   com.walkman.tv.data.model.SourceID.KG -> AppColors.SourceKg
   com.walkman.tv.data.model.SourceID.TX -> AppColors.SourceTx
   com.walkman.tv.data.model.SourceID.WY -> AppColors.SourceWy
+  com.walkman.tv.data.model.SourceID.BI -> Color(0xFFFB7299)
   com.walkman.tv.data.model.SourceID.MG -> AppColors.SourceMg
   com.walkman.tv.data.model.SourceID.LOCAL -> AppColors.SourceLocal
 }

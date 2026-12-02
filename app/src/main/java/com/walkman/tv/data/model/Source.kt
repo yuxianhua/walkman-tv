@@ -11,12 +11,13 @@ enum class SourceID(val key: String, val displayName: String) {
     @SerialName("tx") TX("tx", "QQ音乐"),
     @SerialName("wy") WY("wy", "网易云"),
     @SerialName("mg") MG("mg", "咪咕"),
+    @SerialName("bi") BI("bi", "哔哩哔哩"),
     @SerialName("local") LOCAL("local", "本地");
 
     companion object {
         fun fromKey(key: String?): SourceID? = entries.firstOrNull { it.key == key }
         /** Sources usable as online music platforms (exclude local). */
-        val onlineSources: List<SourceID> = listOf(KW, KG, TX, WY, MG)
+        val onlineSources: List<SourceID> = listOf(BI, KW, KG, TX, WY, MG)
 
         /** Fixed order for the discover (home) page — spec docs/discover-page-spec-android-tv.md §2. */
         val homePageOrder: List<SourceID> = listOf(KW, WY, KG, TX)

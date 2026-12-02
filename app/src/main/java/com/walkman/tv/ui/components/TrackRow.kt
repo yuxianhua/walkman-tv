@@ -81,7 +81,7 @@ fun TrackRow(
     ) {
         TvFocusable(onClick = onClick, modifier = modifier.weight(1f)) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(modifier = Modifier.width(28.dp), contentAlignment = Alignment.Center) {
@@ -91,18 +91,18 @@ fun TrackRow(
                         Text(
                             "${index + 1}",
                             color = AppColors.TextMuted,
-                            fontSize = 13.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                         )
                     }
                 }
-                Artwork(track.picURL, modifier = Modifier.size(44.dp))
+                Artwork(track.picURL, modifier = Modifier.size(52.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         track.name,
                         color = if (nowPlaying) AppColors.AccentGreen else AppColors.TextPrimary,
-                        fontSize = 15.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -110,7 +110,7 @@ fun TrackRow(
                     Text(
                         track.subtitle,
                         color = AppColors.TextSecondary,
-                        fontSize = 12.sp,
+                        fontSize = 14.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -219,7 +219,7 @@ private fun MvBadge() {
             .background(AppColors.AccentGreen.copy(alpha = 0.18f))
             .padding(horizontal = 5.dp, vertical = 1.dp),
     ) {
-        Text("MV", color = AppColors.AccentGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text("MV", color = AppColors.AccentGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -317,7 +317,7 @@ fun TrackList(
         // focusRestorer() remembers which row was last focused; when the player overlay closes
         // and focus drops back into the list, it lands on that same row (instead of resetting).
         modifier = modifier.focusRestorer(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = contentPadding,
     ) {
         itemsIndexed(tracks, key = { i, _ -> rowKeys[i] }) { index, track ->

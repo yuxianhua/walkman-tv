@@ -138,6 +138,9 @@ class AppContainer(val appContext: Context) {
             playbackController.onTrackStarted = { track ->
                 appScope.launch { libraryStore.recordHistory(track) }
             }
+            playbackController.mvUrlResolver = { track ->
+                runCatching { mvResolver.getMvUrl(track)?.bestUrl() }.getOrNull()
+            }
             // Local-first URL resolver — downloads + SAF imports skip the online cascade.
             // Doubles as the play-time file check: if a COMPLETED download's file is gone we
             // flag it missing (badge disappears, 已下载 tab shows 文件缺失) and fall through to
@@ -225,8 +228,8 @@ class AppContainer(val appContext: Context) {
             settingsStore.settings.onEach { s ->
                 playbackController.preferredQuality = s.preferredQuality
                 // 硬件直通会把未解码的数据直接交给音频硬件，绕过解码器；强制软解时一并关掉。
-                playbackController.setAudioOffloadEnabled(s.audioOffloadEnabled && !s.forceSoftwareDecoding)
-                playbackController.forceSoftwareDecoding = s.forceSoftwareDecoding
+                playbackController.setAudioOffloadEnabled(false)
+                playbackController.forceSoftwareDecoding = true
                 sourceManager.fallbackEnabled = s.fallbackEnabled
                 downloadStore.configuredRoot = s.customDownloadDir?.let { java.io.File(it) }
                 downloadStore.downloadTreeUri = s.customDownloadTreeUri?.let { runCatching { android.net.Uri.parse(it) }.getOrNull() }

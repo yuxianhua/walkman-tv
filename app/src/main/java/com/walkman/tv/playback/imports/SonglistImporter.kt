@@ -48,6 +48,9 @@ object SonglistImporter {
             // iPhone 微信分享的新格式：i2.y.qq.com/n3/other/pages/details/playlist.html?...&id=123
             Regex("qq\\.com[^\\s]*?playlist\\.html[^\\s]*?[?#&]id=(\\d+)", RegexOption.IGNORE_CASE),
         ),
+        SourceID.BI to listOf(
+            Regex("(BV[0-9A-Za-z]{10})"),
+        ),
         SourceID.KG to listOf(
             Regex("kugou\\.com/songlist/(\\d+)", RegexOption.IGNORE_CASE),
             Regex("kugou\\.com[^\\s]*?[?&]listid=(\\d+)", RegexOption.IGNORE_CASE),
@@ -100,6 +103,15 @@ object SonglistImporter {
         // Batch write: one StateFlow update + one library.json save for the whole songlist.
         library.addAllToList(playlist.id, detail.tracks)
         return ImportResult(playlistId = playlist.id, count = detail.tracks.size)
+    }
+
+    suspend fun importBilibili(bvid: String, customName: String?, library: LibraryStore, api: com.walkman.tv.source.catalog.BilibiliApi): ImportResult {
+        val tracks = api.videoTracks(bvid)
+        if (tracks.isEmpty()) throw IllegalStateException("无法解析该B站视频")
+        val name = customName?.trim()?.ifEmpty { null } ?: tracks.first().albumName ?: tracks.first().name ?: "B站导入"
+        val playlist = library.createList(name, PlaylistOrigin(SourceID.BI, bvid, tracks.map { it.id }))
+        library.addAllToList(playlist.id, tracks)
+        return ImportResult(playlistId = playlist.id, count = tracks.size)
     }
 
     private val _refreshing = MutableStateFlow<Set<String>>(emptySet())

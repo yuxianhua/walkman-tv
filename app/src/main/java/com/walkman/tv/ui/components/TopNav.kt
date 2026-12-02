@@ -67,7 +67,7 @@ fun TopNav(
         // Center: 6 nav items
         Row(
             modifier = Modifier.align(Alignment.Center),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             NavItem("推荐", active == NavSection.Recommend, focusRequester = recommendFocusRequester) {
@@ -142,16 +142,16 @@ private fun NavItem(
         ),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(15.dp))
+                Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(5.dp))
             }
             Text(
                 text = label,
-                fontSize = 15.sp,
+                fontSize = 20.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             )
         }

@@ -25,7 +25,15 @@ class MvResolver(private val http: CatalogHttp) {
         SourceID.KG -> kugou(track)
         SourceID.TX -> qq(track)
         SourceID.MG -> migu(track)
+        SourceID.BI -> bilibili(track)
         else -> null
+    }
+
+    // ===================================================================== Bilibili
+    private suspend fun bilibili(track: Track): MusicVideoInfo? {
+        val url = runCatching { BilibiliApi(http).videoUrl(track) }.getOrNull() ?: return null
+        return MusicVideoInfo(id=track.songmid, name=track.name, url=url,
+            pageUrl="https://www.bilibili.com/video/${track.songmid}", qualities=listOf(MvQuality("mp4",url)))
     }
 
     // ===================================================================== Kuwo

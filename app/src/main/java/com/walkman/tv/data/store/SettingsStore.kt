@@ -31,6 +31,14 @@ enum class VinylColor(val label: String) {
     GOLD("琥珀金"),
 }
 
+/** Global UI text magnification. LARGE preserves the current distance-viewing look. */
+@Serializable
+enum class UiFontScale(val label: String, val scale: Float) {
+    STANDARD("标准", 1.0f),
+    LARGE("大", 1.3f),
+    MAX("特大", 1.6f),
+}
+
 @Serializable
 data class Settings(
     val preferredQuality: Quality = Quality.FLAC24,
@@ -46,6 +54,7 @@ data class Settings(
     val showLyricTranslation: Boolean = true,
     val lyricSize: LyricSize = LyricSize.STANDARD,
     val vinylColor: VinylColor = VinylColor.GREEN,
+    val uiFontScale: UiFontScale = UiFontScale.LARGE,
     /** Player screen: hide progress bar + transport after a few idle seconds; any D-pad / OK key
      *  brings them back. Off by default. */
     val autoHidePlayerControls: Boolean = false,

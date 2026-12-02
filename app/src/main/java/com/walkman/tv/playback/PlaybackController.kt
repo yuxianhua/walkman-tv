@@ -96,6 +96,7 @@ class PlaybackController(
      * Returns a uri string (`file://...`, `content://...`) or null if the track isn't local.
      */
     var localUrlResolver: ((Track) -> String?)? = null
+    var mvUrlResolver: (suspend (Track) -> String?)? = null
 
     /**
      * Measured audio spec for the currently-playing URL (FLAC/MP3 codec params from the
@@ -194,18 +195,12 @@ class PlaybackController(
             // entirely and the processor stops receiving samples — the consumer naturally
             // falls back to a synthetic waveform.
             val renderersFactory = object : DefaultRenderersFactory(appContext) {
-                override fun buildAudioSink(
-                    context: android.content.Context,
-                    enableFloatOutput: Boolean,
-                    enableAudioTrackPlaybackParams: Boolean,
-                ): AudioSink? {
-                    return DefaultAudioSink.Builder(context)
-                        .setEnableFloatOutput(enableFloatOutput)
-                        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                        .setAudioProcessorChain(
-                            DefaultAudioSink.DefaultAudioProcessorChain(levelProcessor),
-                        )
-                        .build()
+                override fun buildAudioSink(context: android.content.Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? {
+                    return DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput).setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams).setAudioProcessorChain(DefaultAudioSink.DefaultAudioProcessorChain(levelProcessor)).build()
+                }
+                override fun buildAudioRenderers(context: android.content.Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector, enableDecoderFallback: Boolean, audioSink: AudioSink, eventHandler: android.os.Handler, eventListener: androidx.media3.exoplayer.audio.AudioRendererEventListener, out: java.util.ArrayList<androidx.media3.exoplayer.Renderer>) {
+                    runCatching { out.add(androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer(eventHandler, eventListener, audioSink)) }
+                    super.buildAudioRenderers(context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback, audioSink, eventHandler, eventListener, out)
                 }
             }
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
@@ -216,7 +211,7 @@ class PlaybackController(
                     if (!softwareOnly() || !androidx.media3.common.MimeTypes.isAudio(mimeType)) all
                     else all.filter { it.softwareOnly }.ifEmpty { all }
                 }
-                .setEnableAudioFloatOutput(true)
+                .setEnableAudioFloatOutput(false)
                 .setEnableAudioTrackPlaybackParams(true)
 
             val audioAttrs = AudioAttributes.Builder()
@@ -226,8 +221,12 @@ class PlaybackController(
 
             // Use the 1-arg constructor + setRenderersFactory(): the 2-arg Builder(Context,
             // RenderersFactory) overload is ambiguous with Builder(Context, MediaSource.Factory).
+            val dataSourceFactory = androidx.media3.datasource.DefaultDataSource.Factory(appContext, com.walkman.tv.playback.BiliHttpDataSource.factory())
+            val mediaSourceFactory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dataSourceFactory)
+
             val player = ExoPlayer.Builder(appContext)
                 .setRenderersFactory(renderersFactory)
+                .setMediaSourceFactory(mediaSourceFactory)
                 .setLoadControl(loadControl)
                 .setAudioAttributes(audioAttrs, /* handleAudioFocus = */ true)
                 .setHandleAudioBecomingNoisy(true)
@@ -274,7 +273,7 @@ class PlaybackController(
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) {
-                    if (_state.value.isMv) exitMv() else handleEnded()
+                    handleEnded()
                 }
                 if (playbackState == Player.STATE_READY) {
                     // A track actually started — clear the consecutive-failure streak.
@@ -564,7 +563,7 @@ class PlaybackController(
             s.repeatMode != RepeatMode.OFF -> 0
             else -> { player.pause(); return }
         }
-        playAt(nextIdx)
+        if (s.isMv) switchMv(nextIdx) else playAt(nextIdx)
     }
 
     fun prev() {
@@ -576,7 +575,7 @@ class PlaybackController(
             s.index - 1 >= 0 -> s.index - 1
             else -> s.queue.size - 1
         }
-        playAt(prevIdx)
+        if (s.isMv) switchMv(prevIdx) else playAt(prevIdx)
     }
 
     fun seekTo(ms: Long) = player.seekTo(ms.coerceAtLeast(0))
@@ -608,6 +607,22 @@ class PlaybackController(
         if (!_state.value.isMv) return
         _state.value = _state.value.copy(isMv = false)
         playAt(_state.value.index)
+    }
+
+    /** Switch to another queue index while staying in MV. Falls back to audio if no MV exists. */
+    fun switchMv(index: Int) {
+        val track = _state.value.queue.getOrNull(index) ?: return
+        resolveJob?.cancel()
+        runCatching { player.stop() }
+        _state.value = _state.value.copy(index=index, resolving=true, error=null, warning=null, positionMs=0, isMv=true)
+        loadLyrics(track)
+        resolveJob = scope.launch {
+            val url = runCatching { mvUrlResolver?.invoke(track) }.getOrNull()
+            if (url != null) {
+                player.setMediaItem(MediaItem.fromUri(url)); player.prepare(); player.playWhenReady = true
+                _state.value = _state.value.copy(resolving=false, error=null)
+            } else { playAt(index) }
+        }
     }
 
     // MARK: - internals

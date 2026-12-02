@@ -361,3 +361,34 @@ internal fun buildQqTrack(d: JSONObject?): Track? {
         extras = extras,
     )
 }
+// MARK: - Bilibili
+private const val BI_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+private class BilibiliBoard(private val http: CatalogHttp) : BoardService {
+    override val source = SourceID.BI
+    override val list = listOf(
+        BoardInfo("bi__3", SourceID.BI, "3", "音乐榜"),
+        BoardInfo("bi__0", SourceID.BI, "0", "全站榜"),
+        BoardInfo("bi__28", SourceID.BI, "28", "原创音乐榜"),
+        BoardInfo("bi__31", SourceID.BI, "31", "翻唱榜"),
+        BoardInfo("bi__193", SourceID.BI, "193", "MV榜"),
+    )
+    private val api = BilibiliApi(http)
+    override suspend fun fetchTracks(bangid: String, page: Int): List<Track> {
+        val rid = bangid.toIntOrNull() ?: 3
+        val headers = api.headersWithCookie("https://www.bilibili.com/")
+        val arr = runCatching { JSONObject(http.getText("https://api.bilibili.com/x/web-interface/ranking/v2?rid=$rid&type=all", headers)).optJSONObject("data")?.optJSONArray("list") }.getOrNull() ?: return emptyList()
+        val out = mutableListOf<Track>()
+        for (i in 0 until arr.length()) {
+            val d = arr.optJSONObject(i) ?: continue; val bvid = d.optString("bvid"); if (bvid.isEmpty()) continue
+            val extras = mutableMapOf("bvid" to bvid, "mvId" to bvid)
+            d.optString("cid").takeIf{it.isNotEmpty()}?.let{extras["cid"]=it}
+            out.add(Track(id=Track.makeID(SourceID.BI,bvid), name=d.optString("title","未知"),
+                singer=d.optJSONObject("owner")?.optString("name").orEmpty().ifEmpty{"未知歌手"},
+                albumName=null, source=SourceID.BI, songmid=bvid,
+                duration=d.optInt("duration").takeIf{it>0}, picURL=d.optString("pic").ifEmpty{null},
+                qualities=listOf(Quality.K128,Quality.K320), extras=extras))
+        }
+        return out
+    }
+}
+

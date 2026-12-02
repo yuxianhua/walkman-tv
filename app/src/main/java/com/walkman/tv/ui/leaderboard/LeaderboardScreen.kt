@@ -36,11 +36,11 @@ import com.walkman.tv.ui.components.TvPill
 import com.walkman.tv.ui.playList
 import com.walkman.tv.ui.theme.AppColors
 
-private val boardSources = listOf(SourceID.KW, SourceID.WY, SourceID.KG, SourceID.TX)
+private val boardSources = listOf(SourceID.BI, SourceID.KW, SourceID.WY, SourceID.KG, SourceID.TX)
 
 @Composable
 fun LeaderboardScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
-    var source by remember { mutableStateOf(SourceID.KW) }
+    var source by remember { mutableStateOf(SourceID.BI) }
     var boards by remember { mutableStateOf<List<BoardInfo>>(emptyList()) }
     var selected by remember { mutableStateOf<BoardInfo?>(null) }
     var tracks by remember { mutableStateOf<List<Track>>(emptyList()) }
@@ -60,7 +60,7 @@ fun LeaderboardScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
     }
 
     Row(modifier = modifier.fillMaxSize().padding(top = 8.dp)) {
-        Column(modifier = Modifier.width(150.dp).fillMaxHeight()) {
+        Column(modifier = Modifier.width(230.dp).fillMaxHeight()) {
             // Wrap to 2x2 — 4 platform chips can't fit horizontally in a 150dp column
             // (QQ音乐 alone is ~52dp; the row total ~175dp would clip the last chip).
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -70,31 +70,31 @@ fun LeaderboardScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
                             TvPill(
                                 onClick = { source = s },
                                 selected = source == s,
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                            ) { Text(s.displayName, fontSize = 11.sp) }
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            ) { Text(s.displayName, fontSize = 15.sp) }
                         }
                     }
                 }
             }
             Spacer(Modifier.padding(top = 6.dp))
             val uniqueBoards = remember(boards) { boards.distinctBy { it.id } }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(uniqueBoards, key = { it.id }) { b ->
                     TvFocusable(onClick = { selected = b }, modifier = Modifier.fillMaxWidth()) {
                         Text(
                             b.name,
                             color = if (selected?.id == b.id) AppColors.AccentGreen else AppColors.TextPrimary,
-                            fontSize = 14.sp,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                         )
                     }
                 }
             }
         }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(20.dp))
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-            Text(selected?.name ?: "排行榜", color = AppColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(selected?.name ?: "排行榜", color = AppColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             when {
                 loadingTracks -> LoadingState(Modifier.fillMaxSize())
                 tracks.isNotEmpty() -> {

@@ -23,8 +23,11 @@ class BuiltInResolver(client: OkHttpClient) {
         .followSslRedirects(false)
         .build()
 
+    private val bilibili = BilibiliApi(com.walkman.tv.source.catalog.CatalogHttp(client))
+
     suspend fun resolve(track: Track, quality: Quality): ResolvedURL = withContext(Dispatchers.IO) {
         when (track.source) {
+            SourceID.BI -> ResolvedURL(bilibili.audioUrl(track))
             SourceID.KW -> resolveKuwo(track.songmid, quality)
             SourceID.WY -> ResolvedURL(resolveNetEase(track.songmid))
             else -> throw ResolveException("内置直连暂不支持 ${track.source.displayName}")

@@ -25,7 +25,7 @@ interface SonglistService {
 /** Songlist (歌单) plaza via each platform's API, ported from iOS `Songlists`. */
 class Songlists(private val http: CatalogHttp) {
     private val services = listOf(
-        KuwoSonglist(http), NetEaseSonglist(http), KugouSonglist(http), QQSonglist(http),
+        BilibiliSonglist(http), KuwoSonglist(http), NetEaseSonglist(http), KugouSonglist(http), QQSonglist(http),
     )
     fun serviceFor(source: SourceID): SonglistService? = services.firstOrNull { it.source == source }
     fun servicesAll(): List<SonglistService> = services
@@ -605,3 +605,34 @@ private class KugouSonglist(private val http: CatalogHttp) : SonglistService {
 
     private fun decode(s: String) = s.replace("&nbsp;", " ").replace("&amp;", "&")
 }
+// MARK: - Bilibili
+private class BilibiliSonglist(private val http: CatalogHttp) : SonglistService {
+    override val source = SourceID.BI
+    override val orders = listOf(SonglistOrder("hot","热门"), SonglistOrder("new","最新"))
+    private val api = BilibiliApi(http)
+    override suspend fun fetchTags(): List<SonglistTagGroup> = listOf(
+        SonglistTagGroup("音乐分区", listOf(
+            SonglistTag("28","原创音乐"), SonglistTag("31","翻唱"), SonglistTag("30","VOCALOID"),
+            SonglistTag("59","演奏"), SonglistTag("193","MV"), SonglistTag("29","音乐现场"), SonglistTag("130","音乐综合"),
+        )),
+    )
+    override suspend fun fetchRecommended(order: SonglistOrder, tag: SonglistTag, page: Int): List<SonglistInfo> {
+        val rid = tag.id.toIntOrNull() ?: 3
+        val headers = api.headersWithCookie("https://www.bilibili.com/")
+        val ranked = if (order.id == "hot") runCatching { JSONObject(http.getText("https://api.bilibili.com/x/web-interface/ranking/v2?rid=$rid&type=all", headers)).optJSONObject("data")?.optJSONArray("list") }.getOrNull() else null
+        val arr = ranked ?: runCatching { JSONObject(http.getText("https://api.bilibili.com/x/web-interface/dynamic/region?rid=$rid&pn=$page&ps=36", headers)).optJSONObject("data")?.optJSONArray("archives") }.getOrNull() ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i ->
+            val d = arr.optJSONObject(i) ?: return@mapNotNull null; val bvid = d.optString("bvid"); if (bvid.isEmpty()) return@mapNotNull null
+            SonglistInfo(id=bvid, source=SourceID.BI, name=d.optString("title","未知"),
+                author=d.optJSONObject("owner")?.optString("name").orEmpty(),
+                picURL=d.optString("pic").ifEmpty{null},
+                trackCount=d.optInt("videos").takeIf{it>0},
+                playCount=formatPlayCount(d.optJSONObject("stat")?.optLong("view")?:0L))
+        }
+    }
+    override suspend fun fetchDetail(list: SonglistInfo): SonglistDetail {
+        val tracks = api.videoTracks(list.id)
+        return SonglistDetail(list.copy(trackCount=tracks.size), tracks)
+    }
+}
+
