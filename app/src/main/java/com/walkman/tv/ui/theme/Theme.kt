@@ -2,12 +2,18 @@ package com.walkman.tv.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ColorScheme
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Typography
 import androidx.tv.material3.darkColorScheme
+import com.walkman.tv.ui.appContainer
 
 private val WalkmanColorScheme: ColorScheme = darkColorScheme(
     primary = AppColors.AccentGreen,
@@ -40,11 +46,17 @@ object Dimens {
 @Composable
 fun WalkmanTvTheme(content: @Composable () -> Unit) {
     @Suppress("UNUSED_EXPRESSION") isSystemInDarkTheme() // TV is always dark here
-    MaterialTheme(
-        colorScheme = WalkmanColorScheme,
-        typography = WalkmanTypography,
-        content = content,
-    )
+    val uiSettings by appContainer.settingsStore.settings.collectAsState()
+    val base = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(base.density, base.fontScale * uiSettings.uiFontScale.scale),
+    ) {
+        MaterialTheme(
+            colorScheme = WalkmanColorScheme,
+            typography = WalkmanTypography,
+            content = content,
+        )
+    }
 }
 
 private val WalkmanTypography = Typography().let { base ->
