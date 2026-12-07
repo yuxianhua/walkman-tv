@@ -3,6 +3,7 @@ package com.walkman.tv.source.builtin
 import com.walkman.tv.data.model.Quality
 import com.walkman.tv.data.model.SourceID
 import com.walkman.tv.data.model.Track
+import com.walkman.tv.source.catalog.BilibiliApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient

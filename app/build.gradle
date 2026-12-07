@@ -148,10 +148,7 @@ dependencies {
     implementation "androidx.media3:media3-ui:1.10.1"
     implementation "androidx.media3:media3-decoder:1.10.1"
     implementation "androidx.media3:media3-container:1.10.1"
-    implementation files("libs/decoder_ffmpeg-release.aar")
-    implementation "androidx.media3:media3-decoder:1.10.1"
-    implementation "androidx.media3:media3-container:1.10.1"
-    implementation files("libs/decoder_ffmpeg-release.aar")
+    // FFmpeg decoder requires local AAR build; temporarily disabled
 
     // Image loading
     implementation "io.coil-kt:coil-compose:2.7.0"
