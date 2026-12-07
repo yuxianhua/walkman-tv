@@ -216,7 +216,16 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             var qqCookie by remember { mutableStateOf(settings.qqMusicCookie) }
             var showQrCode by remember { mutableStateOf(false) }
             val lanIp = remember { com.walkman.tv.di.getLanIp() }
-            val qrUrl = "http://$lanIp:8088/qq-cookie"
+            val qrUrl = "http://$lanIp:8765/qq-cookie"
+
+            // 监听扫码/手机推送的 QQ Cookie
+            LaunchedEffect(Unit) {
+                appContainer.events.qrQqCookie.collect { cookie ->
+                    qqCookie = cookie
+                    appContainer.settingsStore.update { it.copy(qqMusicCookie = cookie) }
+                    status = "QQ Cookie 已保存（${cookie.length} 字符）"
+                }
+            }
             val qrFocus = remember { FocusRequester() }
 
             Column {

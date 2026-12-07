@@ -19,6 +19,8 @@ import java.io.File
  *   POST /api/playlist-name  - field "name" -> events.qrPlaylistName
  *   GET  /songlist-url       - songlist URL paste form (avoids TV-side IME entirely)
  *   POST /api/songlist-url   - field "url"  -> events.qrSonglistUrl
+ *   GET  /qq-cookie          - QQ Music cookie input form (phone IME friendly)
+ *   POST /api/qq-cookie      - field "cookie" -> events.qrQqCookie
  */
 class LocalServer private constructor(
     private val events: AppEvents,
@@ -59,6 +61,7 @@ class LocalServer private constructor(
         "/script" -> html(SCRIPT_HTML)
         "/playlist-name" -> html(PLAYLIST_NAME_HTML)
         "/songlist-url" -> html(SONGLIST_URL_HTML)
+        "/qq-cookie" -> html(QQ_COOKIE_HTML)
         "" -> html(INDEX_HTML)
         else -> notFound()
     }
@@ -97,6 +100,11 @@ class LocalServer private constructor(
                 val url = params["url"]?.firstOrNull().orEmpty().trim()
                 if (url.isNotEmpty()) events.postQrSonglistUrl(url)
                 html(donePage("已发送歌单链接"))
+            }
+            "/api/qq-cookie" -> {
+                val cookie = params["cookie"]?.firstOrNull().orEmpty().trim()
+                if (cookie.isNotEmpty()) events.postQrQqCookie(cookie)
+                html(donePage("已发送 QQ Cookie，长度 ${cookie.length}"))
             }
             else -> notFound()
         }
@@ -152,6 +160,7 @@ class LocalServer private constructor(
               <div class="card"><a href="/script"><h2>📜 导入自定义音源</h2></a></div>
               <div class="card"><a href="/playlist-name"><h2>✏️ 输入歌单名</h2></a></div>
               <div class="card"><a href="/songlist-url"><h2>🔗 推送歌单链接</h2></a></div>
+              <div class="card"><a href="/qq-cookie"><h2>🎵 QQ 音乐 Cookie</h2></a></div>
             </body></html>
         """.trimIndent()
 
@@ -254,6 +263,31 @@ class LocalServer private constructor(
                 <textarea name="url" placeholder="例如 https://music.163.com/playlist?id=2034742057" rows="3" autofocus></textarea>
                 <button>发送到电视</button>
               </form>
+            </body></html>
+        """.trimIndent()
+
+        private val QQ_COOKIE_HTML = """
+            <!doctype html><html><head><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>QQ 音乐 Cookie · 随便听</title>$PAGE_CSS</head>
+            <body>
+              <h2>🎵 QQ 音乐 Cookie</h2>
+              <p>解决 QQ 音乐 IP 风控问题。在下方粘贴 Cookie，或按说明操作：</p>
+              <div class="card">
+                <p style="margin:0 0 10px;font-size:13px;">
+                  <b>获取步骤：</b><br>
+                  1. 手机浏览器打开 <a href="https://y.qq.com" target="_blank">y.qq.com</a><br>
+                  2. 登录你的 QQ 账号<br>
+                  3. 按 F12 或长按页面→检查→Network 标签<br>
+                  4. 刷新页面，随便找一个请求<br>
+                  5. 在 Request Headers 中找到 <code>Cookie:</code> 那一行<br>
+                  6. 复制整个 Cookie 值（很长的一串）
+                </p>
+                <form method="POST" action="/api/qq-cookie">
+                  <textarea name="cookie" placeholder="粘贴 Cookie 到这里" rows="4" autofocus></textarea>
+                  <button>发送到电视</button>
+                </form>
+              </div>
             </body></html>
         """.trimIndent()
 
