@@ -218,6 +218,35 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             }
         }
 
+        Section("QQ 音乐 Cookie") {
+            var qqCookie by remember { mutableStateOf(settings.qqMusicCookie) }
+            TvTextFieldHost { hostModifier ->
+                OutlinedTextField(
+                    value = qqCookie,
+                    onValueChange = { qqCookie = it },
+                    label = { Text("Cookie", fontSize = 13.sp) },
+                    placeholder = { Text("粘贴 QQ 音乐 Cookie 以绕过 IP 限制", fontSize = 12.sp) },
+                    modifier = hostModifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = {
+                        scope.launch { appContainer.settingsStore.update { it.copy(qqMusicCookie = qqCookie) } }
+                        status = "QQ Cookie 已保存"
+                    }),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = AppColors.AccentGreen,
+                        unfocusedBorderColor = AppColors.Border,
+                    ),
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "解决 QQ 音乐 IP 风控问题。在浏览器登录 y.qq.com 后从开发者工具复制 Cookie。",
+                color = AppColors.TextMuted,
+                fontSize = 11.sp,
+            )
+        }
+
         Section("歌词翻译") {
             ToggleRow("显示歌词翻译（外语歌有翻译时在每句下方显示）", settings.showLyricTranslation) {
                 scope.launch { appContainer.settingsStore.update { it.copy(showLyricTranslation = !it.showLyricTranslation) } }

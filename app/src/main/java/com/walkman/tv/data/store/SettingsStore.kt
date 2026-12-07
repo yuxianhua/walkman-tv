@@ -81,6 +81,8 @@ data class Settings(
         com.walkman.tv.data.model.SourceID.KG,
         com.walkman.tv.data.model.SourceID.TX,
     ),
+    /** QQ 音乐 Cookie，用于绕过 IP 风控限制。用户可在设置中手动填入。 */
+    val qqMusicCookie: String = "",
 )
 
 /** App preferences persisted as JSON. */

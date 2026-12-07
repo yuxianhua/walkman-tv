@@ -15,7 +15,7 @@ import org.json.JSONObject
  * Direct platform endpoints used as a last-resort fallback (iOS `BuiltInResolver`).
  * Supports: Bilibili (BI), Kuwo (KW), NetEase (WY), QQ Music (TX).
  */
-class BuiltInResolver(client: OkHttpClient) {
+class BuiltInResolver(client: OkHttpClient, private val qqCookieProvider: () -> String = { "" }) {
 
     data class ResolvedURL(val url: String, val warning: String? = null)
     class ResolveException(message: String) : Exception(message)
@@ -142,13 +142,19 @@ class BuiltInResolver(client: OkHttpClient) {
                 .put("cv", 0)
             )
 
-        val req = Request.Builder()
+        val cookie = qqCookieProvider()
+        val reqBuilder = Request.Builder()
             .url("https://u.y.qq.com/cgi-bin/musicu.fcg")
             .header("User-Agent", UA)
             .header("Referer", "https://y.qq.com/")
             .header("Content-Type", "application/json")
             .post(okhttp3.RequestBody.create("application/json".toMediaType(), payload.toString()))
-            .build()
+
+        if (cookie.isNotEmpty()) {
+            reqBuilder.header("Cookie", cookie)
+        }
+
+        val req = reqBuilder.build()
 
         client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw ResolveException("HTTP ${resp.code}")
