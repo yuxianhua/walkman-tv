@@ -156,6 +156,13 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             status = r.fold({ it.message }, { "导入失败：${it.message}" })
         }
     }
+    // 监听手机推送的 QQ Cookie（扫码/浏览器发送）
+    LaunchedEffect(Unit) {
+        appContainer.events.qrQqCookie.collect { cookie ->
+            status = "QQ Cookie 已保存（${cookie.length} 字符）"
+            appContainer.settingsStore.update { it.copy(qqMusicCookie = cookie) }
+        }
+    }
 
     Column(
         modifier = modifier.fillMaxSize().padding(top = 8.dp).verticalScroll(rememberScrollState()),
@@ -217,16 +224,12 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             var showQrCode by remember { mutableStateOf(false) }
             val lanIp = remember { com.walkman.tv.di.getLanIp() }
             val qrUrl = "http://$lanIp:8765/qq-cookie"
-
-            // 监听扫码/手机推送的 QQ Cookie
-            LaunchedEffect(Unit) {
-                appContainer.events.qrQqCookie.collect { cookie ->
-                    qqCookie = cookie
-                    appContainer.settingsStore.update { it.copy(qqMusicCookie = cookie) }
-                    status = "QQ Cookie 已保存（${cookie.length} 字符）"
-                }
-            }
             val qrFocus = remember { FocusRequester() }
+
+            // 当手机推送 Cookie 时更新输入框显示
+            LaunchedEffect(settings.qqMusicCookie) {
+                qqCookie = settings.qqMusicCookie
+            }
 
             Column {
                 TvTextFieldHost { hostModifier ->
