@@ -217,6 +217,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             var showQrCode by remember { mutableStateOf(false) }
             val lanIp = remember { com.walkman.tv.di.getLanIp() }
             val qrUrl = "http://$lanIp:8088/qq-cookie"
+            val qrFocus = remember { FocusRequester() }
 
             Column {
                 TvTextFieldHost { hostModifier ->
@@ -239,10 +240,12 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TvPill(onClick = { showQrCode = true }) {
-                        Text("扫码获取 Cookie", fontSize = 13.sp)
-                    }
+                TvPill(
+                    onClick = { showQrCode = true },
+                    focusRequester = qrFocus,
+                    selected = true,
+                ) {
+                    Text("扫码获取 Cookie", fontSize = 13.sp)
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -254,9 +257,9 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
             if (showQrCode) {
                 com.walkman.tv.ui.components.QrDialog(
+                    url = qrUrl,
                     title = "扫码获取 QQ Cookie",
                     subtitle = "手机浏览器扫码后登录 y.qq.com，在开发者工具中复制 Cookie",
-                    url = qrUrl,
                     onDismiss = { showQrCode = false },
                 )
             }
