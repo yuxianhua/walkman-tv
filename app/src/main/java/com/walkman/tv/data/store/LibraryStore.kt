@@ -83,6 +83,15 @@ class LibraryStore(context: Context) {
         return list
     }
 
+    /** Atomic create-with-tracks: prevents empty-playlist persistence if import is interrupted.
+     *  Used by SonglistImporter instead of createList + addAllToList. */
+    suspend fun createListWithTracks(name: String, tracks: List<Track>, origin: PlaylistOrigin? = null): Playlist {
+        val list = Playlist(name = name, tracks = tracks.distinctBy { it.id }, origin = origin)
+        _userLists.value = _userLists.value + list
+        persist()
+        return list
+    }
+
     suspend fun deleteList(id: String) {
         _userLists.value = _userLists.value.filter { it.id != id }
         persist()

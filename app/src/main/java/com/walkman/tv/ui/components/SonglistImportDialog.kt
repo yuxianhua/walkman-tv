@@ -247,7 +247,8 @@ fun SonglistImportDialog(onDismiss: () -> Unit) {
                         } ?: return@startImport
                         importing = true
                         errorText = null
-                        scope.launch {
+                        // Use appScope so import survives dialog dismissal.
+                        appContainer.appScope.launch {
                             runCatching {
                                 if (ref.source == SourceID.BI) {
                                     SonglistImporter.importBilibili(ref.id, customName.takeIf { it.isNotBlank() }, appContainer.libraryStore, com.walkman.tv.source.catalog.BilibiliApi(com.walkman.tv.source.catalog.CatalogHttp(okhttp3.OkHttpClient())))

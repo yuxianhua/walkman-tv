@@ -63,7 +63,6 @@ import com.walkman.tv.data.model.Quality
 import com.walkman.tv.di.getLanIp
 import com.walkman.tv.ui.appContainer
 import com.walkman.tv.ui.components.QrDialog
-import com.walkman.tv.ui.components.QqCookieDialog
 import com.walkman.tv.ui.components.TvFocusable
 import com.walkman.tv.ui.components.TvPill
 import com.walkman.tv.ui.components.TvTextFieldHost
@@ -217,40 +216,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         Text(src.displayName, fontSize = 13.sp)
                     }
                 }
-            }
-        }
-
-        Section("QQ 音乐登录") {
-            var showQqDialog by remember { mutableStateOf(false) }
-            TvFocusable(
-                onClick = { showQqDialog = true },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        if (settings.qqMusicCookie.isNotEmpty()) "QQ Cookie 已设置（${settings.qqMusicCookie.length} 字符）" else "QQ 音乐 Cookie",
-                        color = if (settings.qqMusicCookie.isNotEmpty()) AppColors.AccentGreen else AppColors.TextPrimary,
-                        fontSize = 14.sp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (settings.qqMusicCookie.isNotEmpty()) {
-                        Text("✓", color = AppColors.AccentGreen, fontSize = 16.sp)
-                    }
-                }
-            }
-
-            if (showQqDialog) {
-                QqCookieDialog(
-                    initial = settings.qqMusicCookie,
-                    onDismiss = { showQqDialog = false },
-                    onConfirm = { cookie ->
-                        scope.launch { appContainer.settingsStore.update { it.copy(qqMusicCookie = cookie) } }
-                        status = if (cookie.isNotEmpty()) "QQ Cookie 已保存（${cookie.length} 字符）" else "已清除 QQ Cookie"
-                    },
-                )
             }
         }
 

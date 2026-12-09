@@ -84,7 +84,7 @@ object SonglistImporter {
         return if (s.isNotEmpty() && s.all { it.isDigit() }) s else null
     }
 
-    /** Orchestrator: fetch detail → create user playlist → dump tracks via LibraryStore. */
+    /** Orchestrator: fetch detail → create user playlist with tracks atomically → return result. */
     suspend fun importPlaylist(
         ref: SonglistRef,
         customName: String?,
@@ -99,9 +99,8 @@ object SonglistImporter {
             detail.info.name.isNotEmpty() -> detail.info.name
             else -> "导入的歌单"
         }
-        val playlist = library.createList(name, PlaylistOrigin(ref.source, ref.id, detail.tracks.map { it.id }))
-        // Batch write: one StateFlow update + one library.json save for the whole songlist.
-        library.addAllToList(playlist.id, detail.tracks)
+        // Atomic create-with-tracks: prevents empty-playlist persistence if interrupted.
+        val playlist = library.createListWithTracks(name, detail.tracks, PlaylistOrigin(ref.source, ref.id, detail.tracks.map { it.id }))
         return ImportResult(playlistId = playlist.id, count = detail.tracks.size)
     }
 
@@ -109,8 +108,8 @@ object SonglistImporter {
         val tracks = api.videoTracks(bvid)
         if (tracks.isEmpty()) throw IllegalStateException("无法解析该B站视频")
         val name = customName?.trim()?.ifEmpty { null } ?: tracks.first().albumName ?: tracks.first().name ?: "B站导入"
-        val playlist = library.createList(name, PlaylistOrigin(SourceID.BI, bvid, tracks.map { it.id }))
-        library.addAllToList(playlist.id, tracks)
+        // Atomic create-with-tracks.
+        val playlist = library.createListWithTracks(name, tracks, PlaylistOrigin(SourceID.BI, bvid, tracks.map { it.id }))
         return ImportResult(playlistId = playlist.id, count = tracks.size)
     }
 

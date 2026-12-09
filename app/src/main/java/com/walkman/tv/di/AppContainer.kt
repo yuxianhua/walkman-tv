@@ -67,7 +67,7 @@ class AppContainer(val appContext: Context) {
 
     private val scriptHttp by lazy { ScriptHttpClient(httpClient) }
     private val builtInResolver by lazy {
-        BuiltInResolver(httpClient) { settingsStore.settings.value.qqMusicCookie }
+        BuiltInResolver(httpClient)
     }
     private val builtInLyricResolver by lazy { BuiltInLyricResolver(catalogHttp) }
     private val otherSourceFinder by lazy { OtherSourceFinder(catalogs) }
