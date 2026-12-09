@@ -63,6 +63,7 @@ import com.walkman.tv.data.model.Quality
 import com.walkman.tv.di.getLanIp
 import com.walkman.tv.ui.appContainer
 import com.walkman.tv.ui.components.QrDialog
+import com.walkman.tv.ui.components.QqCookieDialog
 import com.walkman.tv.ui.components.TvFocusable
 import com.walkman.tv.ui.components.TvPill
 import com.walkman.tv.ui.components.TvTextFieldHost
@@ -220,59 +221,35 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         }
 
         Section("QQ 音乐登录") {
-            var qqCookie by remember { mutableStateOf(settings.qqMusicCookie) }
-            var showQrCode by remember { mutableStateOf(false) }
-            val lanIp = remember { com.walkman.tv.di.getLanIp() }
-            val qrUrl = "http://$lanIp:8765/qq-cookie"
-            val qrFocus = remember { FocusRequester() }
-
-            // 当手机推送 Cookie 时更新输入框显示
-            LaunchedEffect(settings.qqMusicCookie) {
-                qqCookie = settings.qqMusicCookie
-            }
-
-            Column {
-                TvTextFieldHost { hostModifier ->
-                    OutlinedTextField(
-                        value = qqCookie,
-                        onValueChange = { qqCookie = it },
-                        label = { Text("Cookie", fontSize = 13.sp) },
-                        placeholder = { Text("粘贴 QQ 音乐 Cookie 以绕过 IP 限制", fontSize = 12.sp) },
-                        modifier = hostModifier.fillMaxWidth(),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = {
-                            scope.launch { appContainer.settingsStore.update { it.copy(qqMusicCookie = qqCookie) } }
-                            status = "QQ Cookie 已保存"
-                        }),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = AppColors.AccentGreen,
-                            unfocusedBorderColor = AppColors.FocusBorder,
-                        ),
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                TvPill(
-                    onClick = { showQrCode = true },
-                    focusRequester = qrFocus,
-                    selected = true,
+            var showQqDialog by remember { mutableStateOf(false) }
+            TvFocusable(
+                onClick = { showQqDialog = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("扫码获取 Cookie", fontSize = 13.sp)
+                    Text(
+                        if (settings.qqMusicCookie.isNotEmpty()) "QQ Cookie 已设置（${settings.qqMusicCookie.length} 字符）" else "QQ 音乐 Cookie",
+                        color = if (settings.qqMusicCookie.isNotEmpty()) AppColors.AccentGreen else AppColors.TextPrimary,
+                        fontSize = 14.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (settings.qqMusicCookie.isNotEmpty()) {
+                        Text("✓", color = AppColors.AccentGreen, fontSize = 16.sp)
+                    }
                 }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "解决 QQ 音乐 IP 风控问题。扫码后在手机浏览器登录 y.qq.com 复制 Cookie，或手动粘贴。",
-                    color = AppColors.TextMuted,
-                    fontSize = 11.sp,
-                )
             }
 
-            if (showQrCode) {
-                com.walkman.tv.ui.components.QrDialog(
-                    url = qrUrl,
-                    title = "扫码获取 QQ Cookie",
-                    subtitle = "手机浏览器扫码后登录 y.qq.com，在开发者工具中复制 Cookie",
-                    onDismiss = { showQrCode = false },
+            if (showQqDialog) {
+                QqCookieDialog(
+                    initial = settings.qqMusicCookie,
+                    onDismiss = { showQqDialog = false },
+                    onConfirm = { cookie ->
+                        scope.launch { appContainer.settingsStore.update { it.copy(qqMusicCookie = cookie) } }
+                        status = if (cookie.isNotEmpty()) "QQ Cookie 已保存（${cookie.length} 字符）" else "已清除 QQ Cookie"
+                    },
                 )
             }
         }
