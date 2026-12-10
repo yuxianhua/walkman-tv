@@ -375,7 +375,7 @@ class PlaybackController(
 
     fun playTrack(track: Track) = setQueue(listOf(track), 0, true)
 
-    fun playAt(index: Int, qualityCap: Quality? = null) {
+    fun playAt(index: Int, qualityCap: Quality? = null, forceAudio: Boolean = false) {
         val track = _state.value.queue.getOrNull(index) ?: return
         // Fresh attempt (no cap) clears the last-attempted memory + the network retry counter;
         // cascade retries (cap != null) keep them so [onPlayerError] can keep stepping down or
@@ -396,27 +396,27 @@ class PlaybackController(
         // Guarded to fresh attempts so a quality-cascade retry of the same track doesn't refetch.
         if (qualityCap == null) loadLyrics(track)
         resolveJob?.cancel()
-        resolveJob = scope.launch {
-            // Local fast-path: downloaded tracks + SAF-imported tracks skip the online cascade.
-            // localUrlResolver is set up at AppContainer init time.
-            val localUrl = runCatching { localUrlResolver?.invoke(track) }.getOrNull()
-            val resolved = if (localUrl != null) {
-                Result.success(
-                    ResolvedTrack(
-                        url = localUrl,
-                        origin = ResolveOrigin.LocalFile,
-                        quality = track.qualities.firstOrNull() ?: effectivePreferred,
-                        warning = null,
-                    ),
-                )
-            } else {
-                runCatching { sources.resolveMusicURL(track, effectivePreferred) }
-            }
-            runCatching { playResolvedOrFail(track, resolved) }
-                .onFailure { e ->
-                    android.util.Log.e("PlaybackController", "playAt crashed", e)
-                    failAndAdvance(e.message ?: e::class.simpleName ?: "播放出错")
+
+        // 默认尝试 MV 模式：有 MV 则播放视频，无则降级到音频。
+        // forceAudio 为 true 表示用户已主动退出 MV 或 MV 降级路径，不再重试。
+        if (qualityCap == null && !forceAudio && track.hasMv && mvUrlResolver != null) {
+            resolveJob = scope.launch {
+                val mvUrl = runCatching { mvUrlResolver!!.invoke(track) }.getOrNull()
+                if (mvUrl != null) {
+                    player.setMediaItem(MediaItem.fromUri(mvUrl))
+                    player.prepare()
+                    player.playWhenReady = true
+                    _state.value = _state.value.copy(isMv = true, resolving = false, error = null, positionMs = 0)
+                    onTrackStarted?.invoke(track)
+                } else {
+                    // 该曲无 MV，降级到音频播放
+                    playAudioDirect(track, effectivePreferred)
                 }
+            }
+        } else {
+            resolveJob = scope.launch {
+                resolveAndPlay(track, effectivePreferred)
+            }
         }
     }
 
@@ -475,6 +475,36 @@ class PlaybackController(
                 // Couldn't get a play URL for this track — auto-skip (or stop after too many).
                 failAndAdvance(e.message ?: "无法播放")
             }
+    }
+
+    /** Extracted audio resolve + play logic (the original playAt body). Used for the non-MV path
+     *  and for the MV-fallback path where a QQ Music track has no MV available. */
+    private suspend fun resolveAndPlay(track: Track, effectivePreferred: Quality) {
+        val localUrl = runCatching { localUrlResolver?.invoke(track) }.getOrNull()
+        val resolved = if (localUrl != null) {
+            Result.success(
+                ResolvedTrack(
+                    url = localUrl,
+                    origin = ResolveOrigin.LocalFile,
+                    quality = track.qualities.firstOrNull() ?: effectivePreferred,
+                    warning = null,
+                ),
+            )
+        } else {
+            runCatching { sources.resolveMusicURL(track, effectivePreferred) }
+        }
+        runCatching { playResolvedOrFail(track, resolved) }
+            .onFailure { e ->
+                android.util.Log.e("PlaybackController", "playAt crashed", e)
+                failAndAdvance(e.message ?: e::class.simpleName ?: "播放出错")
+            }
+    }
+
+    /** MV fallback: plays audio directly after MV URL resolution returned null. Uses
+     *  forceAudio=true so the same track does not re-attempt MV. */
+    private suspend fun playAudioDirect(track: Track, effectivePreferred: Quality) {
+        _state.value = _state.value.copy(isMv = false)
+        resolveAndPlay(track, effectivePreferred)
     }
 
     /**
@@ -598,11 +628,12 @@ class PlaybackController(
         _state.value = _state.value.copy(isMv = true, resolving = false, error = null)
     }
 
-    /** Exit MV and resume the current audio track. */
+    /** Exit MV and resume the current audio track. Passes forceAudio=true so playAt() does not
+     *  immediately re-enter MV mode for the same QQ Music track. */
     fun exitMv() {
         if (!_state.value.isMv) return
         _state.value = _state.value.copy(isMv = false)
-        playAt(_state.value.index)
+        playAt(_state.value.index, forceAudio = true)
     }
 
     /** Switch to another queue index while staying in MV. Falls back to audio if no MV exists. */
@@ -617,7 +648,11 @@ class PlaybackController(
             if (url != null) {
                 player.setMediaItem(MediaItem.fromUri(url)); player.prepare(); player.playWhenReady = true
                 _state.value = _state.value.copy(resolving=false, error=null)
-            } else { playAt(index) }
+            } else {
+                // 该曲无 MV，降级到音频播放
+                _state.value = _state.value.copy(isMv = false)
+                playAt(index, forceAudio = true)
+            }
         }
     }
 
